@@ -390,8 +390,8 @@ mod test {
         assert_eq!(notice.subareas[2].to_string(), "sector 100 m at 51.500000°N 0.100000°W, 10° to 20°");
         let bits = notice.to_bits().unwrap();
         assert_eq!(bits.len(), 64 + 5 * 96);
-        assert_eq!(bits.as_raw_slice()[0] >> 2, 2, "the version is the first six bits");
-        let (_, again) = GeographicNotice::from_bytes((bits.as_raw_slice(), 0)).unwrap();
+        assert_eq!(bits.clone().into_vec()[0] >> 2, 2, "the version is the first six bits");
+        let (_, again) = GeographicNotice::from_bytes((&bits.clone().into_vec(), 0)).unwrap();
         assert_eq!(again.subareas.len(), 5);
         assert!(matches!(again.action, Action::Directive));
     }
@@ -399,7 +399,7 @@ mod test {
     #[test]
     fn position_default() {
         let bits = Position::default().to_bits().unwrap();
-        let (_, position) = Position::from_bytes((bits.as_raw_slice(), 0)).unwrap();
+        let (_, position) = Position::from_bytes((&bits.clone().into_vec(), 0)).unwrap();
         assert_eq!((position.latitude, position.longitude), (91 * 60 * 10_000, 181 * 60 * 10_000));
     }
 }

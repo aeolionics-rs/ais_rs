@@ -588,7 +588,7 @@ mod test {
     #[test]
     fn position_default() {
         let bits = Position::default().to_bits().unwrap();
-        let (_, position) = Position::from_bytes((bits.as_raw_slice(), 0)).unwrap();
+        let (_, position) = Position::from_bytes((&bits.clone().into_vec(), 0)).unwrap();
         assert_eq!((position.latitude, position.longitude), (91 * 60 * 10_000, 181 * 60 * 10_000));
     }
 

@@ -31,6 +31,6 @@ ais_sixbit = { version = "0.2.0", path = "ais_sixbit" }
 deku = "0.20.3"
 chrono = "0.4.45"
 
-# deku's main branch, until a release has it.
+# deku with its own bit types in place of bitvec (sharksforarms/deku#693), until a release has them.
 [patch.crates-io]
-deku = { git = "https://github.com/sharksforarms/deku", rev = "eb16901e7a339611f6a6eb95033277e1e5fbb7e6" }
+deku = { git = "https://github.com/sharksforarms/deku", rev = "82e965f386d7524de4302c5d24c995aa9545922c" }

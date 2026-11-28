@@ -3,7 +3,7 @@
 //  SPDX-License-Identifier: Apache-2.0
 
 use chrono::{DateTime, Datelike, Timelike, Utc};
-use deku::bitvec::{BitSlice, BitVec, Msb0};
+use deku::bitvec::{BitVec, Msb0};
 use deku::no_std_io::{Read, Seek, Write};
 use deku::prelude::{DekuError, DekuRead, DekuReader, DekuWrite, DekuWriter, Reader, Writer};
 use std::error::Error;
@@ -102,7 +102,7 @@ impl DekuReader<'_, ()> for BinaryData {
         while !reader.try_end()? {
             let buffered = reader.rest().len();
             if let Some(read) = reader.read_bits(buffered, deku::ctx::Order::Msb0)? {
-                bits.extend_from_bitslice(&read);
+                bits.extend_from_bitslice(&read.as_bitslice());
             }
         }
         Ok(Self(bits))
@@ -116,7 +116,7 @@ impl DekuWriter<()> for BinaryData {
 }
 
 impl Deref for BinaryData {
-    type Target = BitSlice<u8, Msb0>;
+    type Target = BitVec<u8, Msb0>;
 
     fn deref(&self) -> &Self::Target {
         &self.0
@@ -131,7 +131,7 @@ impl From<BitVec<u8, Msb0>> for BinaryData {
 
 impl From<Vec<u8>> for BinaryData {
     fn from(bytes: Vec<u8>) -> Self {
-        Self(BitVec::from_vec(bytes))
+        Self(BitVec::from_slice(&bytes))
     }
 }
 
@@ -151,7 +151,7 @@ impl Display for BinaryData {
 impl Debug for BinaryData {
     /// Debug output as a quoted string of bits.
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        let bits: String = self.0.iter().map(|bit| if *bit { '1' } else { '0' }).collect();
+        let bits: String = self.0.iter().by_vals().map(|bit| if bit { '1' } else { '0' }).collect();
         f.debug_tuple("BinaryData").field(&bits).finish()
     }
 }
@@ -182,7 +182,7 @@ mod test {
         let (_, message) = Message::from_bytes((&bytes, 1)).unwrap();
         assert_eq!(message.header, 0b011);
         assert_eq!(message.data.0, bitvec![u8, Msb0; 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0]);
-        assert_eq!(message.to_bits().unwrap(), BitSlice::<u8, Msb0>::from_slice(&bytes)[1..]);
+        assert_eq!(message.to_bits().unwrap().as_bitslice(), deku::bitvec::BitSlice::<u8, Msb0>::from_slice(&bytes).subslice(1, bytes.len() * 8));
     }
 
     #[test]

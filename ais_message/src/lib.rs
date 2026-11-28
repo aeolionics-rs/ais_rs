@@ -125,19 +125,13 @@ impl Message {
     /// # Errors
     ///
     /// What Deku says when the bits aren't a message: too few, or a field it can't read.
-    pub fn from_bits(bits: &BitSlice<u8, Msb0>) -> Result<Self, DekuError> {
-        // Whole bytes can be decoded in place.
-        if let Some((None, bytes, None)) = bits.domain().region() {
-            let (_, message) = Message::from_bytes((bytes, 0))?;
-            return Ok(message);
-        }
-
+    pub fn from_bits(bits: BitSlice<'_, u8, Msb0>) -> Result<Self, DekuError> {
         // Decoding reads whole bytes, so pad before the message so that it ends on a byte boundary
         // and start decoding after the padding.
         let padding = (8 - bits.len() % 8) % 8;
         let mut padded = BitVec::<u8, Msb0>::repeat(false, padding);
-        padded.extend_from_bitslice(bits);
-        let (_, message) = Message::from_bytes((padded.as_raw_slice(), padding))?;
+        padded.extend_from_bitslice(&bits);
+        let (_, message) = Message::from_bytes((&padded.into_vec(), padding))?;
         Ok(message)
     }
 }
@@ -181,7 +175,7 @@ impl Display for Message {
 impl Binary for Message {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         if let Ok(bits) = self.to_bits() {
-            for bit in bits {
+            for bit in bits.iter().by_vals() {
                 f.write_char(if bit { '1' } else { '0' })?;
             }
         }
@@ -217,8 +211,7 @@ mod test {
                 bits.push(value >> i & 1 == 1);
             }
         }
-        bits.truncate(bits.len() - fill_bits);
-        Message::from_bits(&bits).unwrap()
+        Message::from_bits(bits.as_bitslice().subslice(0, bits.len() - fill_bits)).unwrap()
     }
 
     /// Decode an armored AIVDM payload.
@@ -324,7 +317,7 @@ mod test {
         });
         let bits = msg.to_bits().unwrap();
         assert_eq!(bits.len(), 70);
-        let Message::BroadcastSafetyMessage(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        let Message::BroadcastSafetyMessage(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         assert_eq!(u32::from(decoded.source), 366_999_999);
         assert_eq!(decoded.text.to_string(), "HELLO");
     }
@@ -340,13 +333,14 @@ mod test {
         report.name_extension = "X".parse().unwrap();
         let mut bits = Message::AtonReport(report).to_bits().unwrap();
         assert_eq!(bits.len(), 278);
-        let Message::AtonReport(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        let Message::AtonReport(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         assert_eq!(decoded.name.to_string(), "STATIONKEEPER");
         assert_eq!(decoded.name_extension.to_string(), "X");
 
         // The spare bits that pad the name extension to a byte boundary are ignored.
-        bits.extend([false, false]);
-        let Message::AtonReport(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        bits.push(false);
+        bits.push(false);
+        let Message::AtonReport(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         assert_eq!(decoded.name_extension.to_string(), "X");
     }
 
@@ -364,21 +358,25 @@ mod test {
         });
         let bits = msg.to_bits().unwrap();
         assert_eq!(bits.len(), 52);
-        let Message::SingleSlotBinary(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        let Message::SingleSlotBinary(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         assert_eq!(decoded.data.0, data);
 
         // A type 8 message for an unknown application with 7 bits of data is 63 bits.
-        let data = &data[..7];
+        let data = {
+            let mut short = deku::bitvec::BitVec::<u8, deku::bitvec::Msb0>::new();
+            short.extend_from_bitslice(&data.as_bitslice().subslice(0, 7));
+            short
+        };
         let msg = Message::BroadcastBinaryMessage(message::BroadcastApplicationMessage {
             repeat: RepeatCount::Original,
             source: MMSI::new(123_456_789).unwrap(),
-            message: Broadcast::Unknown(ApplicationId(DAC(1), Function(63)), data.to_bitvec().into()),
+            message: Broadcast::Unknown(ApplicationId(DAC(1), Function(63)), data.clone().into()),
         });
         let bits = msg.to_bits().unwrap();
         assert_eq!(bits.len(), 63);
-        let Message::BroadcastBinaryMessage(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        let Message::BroadcastBinaryMessage(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         let Broadcast::Unknown(_, decoded) = decoded.message else { panic!() };
-        assert_eq!(*decoded, *data);
+        assert_eq!(decoded.0, data);
     }
 
     #[test]
@@ -396,9 +394,9 @@ mod test {
             CommunicationState { sync: 0, slot_time_out: 0, sub_message: 0 },
         ));
         let mut bits = deku::bitvec::BitVec::<u8, deku::bitvec::Msb0>::repeat(true, 3);
-        bits.extend_from_bitslice(&msg.to_bits().unwrap());
-        assert_eq!(bits[3..].len(), 168);
-        let Message::ScheduledPositionReport(decoded) = Message::from_bits(&bits[3..]).unwrap() else { panic!() };
+        bits.extend_from_bitslice(&msg.to_bits().unwrap().as_bitslice());
+        assert_eq!(bits.len() - 3, 168);
+        let Message::ScheduledPositionReport(decoded) = Message::from_bits(bits.as_bitslice().subslice(3, bits.len())).unwrap() else { panic!() };
         assert_eq!(u32::from(decoded.source), 123_456_789);
     }
 
@@ -410,8 +408,9 @@ mod test {
             CommunicationState { sync: 0, slot_time_out: 0, sub_message: 0 },
         ));
         let mut bits = msg.to_bits().unwrap();
-        bits.extend([true, true]);
-        let Message::ScheduledPositionReport(decoded) = Message::from_bits(&bits).unwrap() else { panic!() };
+        bits.push(true);
+        bits.push(true);
+        let Message::ScheduledPositionReport(decoded) = Message::from_bits(bits.as_bitslice()).unwrap() else { panic!() };
         assert_eq!(u32::from(decoded.source), 123_456_789);
     }
 
