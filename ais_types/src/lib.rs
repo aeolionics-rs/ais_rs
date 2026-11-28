@@ -98,8 +98,8 @@ impl DekuReader<'_, ()> for BinaryData {
     /// Read all the remaining bits.
     fn from_reader_with_ctx<R: Read + Seek>(reader: &mut Reader<R>, (): ()) -> Result<Self, DekuError> {
         let mut bits = BitVec::new();
-        // Reading past the end loses any buffered bits, so only read the bits that end() buffers.
-        while !reader.end() {
+        // Reading past the end loses any buffered bits, so only read the bits that try_end() buffers.
+        while !reader.try_end()? {
             let buffered = reader.rest().len();
             if let Some(read) = reader.read_bits(buffered, deku::ctx::Order::Msb0)? {
                 bits.extend_from_bitslice(&read);

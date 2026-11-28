@@ -166,7 +166,7 @@ impl SixBitString {
     /// Read characters until fewer than 6 bits remain.
     fn read_chars<R: Read + Seek>(reader: &mut Reader<R>) -> Result<Vec<SixBitAscii>, DekuError> {
         let mut value = Vec::new();
-        while !reader.end() {
+        while !reader.try_end()? {
             match SixBitAscii::from_reader_with_ctx(reader, ()) {
                 Ok(ch) => value.push(ch),
                 Err(DekuError::Incomplete(_)) => break,
