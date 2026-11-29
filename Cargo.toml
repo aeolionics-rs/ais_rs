@@ -11,7 +11,6 @@ members = [
 version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
-description = "Library for working with ITU-R M.1371 AIS Messages"
 repository = "https://github.com/aeolionics-rs/ais_rs.git"
 readme = "README.md"
 keywords = ["ais", "m1371", "itu", "nmea"]
@@ -24,7 +23,6 @@ assert_is_empty = "allow"
 
 [workspace.dependencies]
 ais_asm = { version = "0.2.0", path = "ais_asm" }
-ais_message = { version = "0.2.0", path = "ais_message" }
 ais_types = { version = "0.2.0", path = "ais_types" }
 ais_sixbit = { version = "0.2.0", path = "ais_sixbit" }
 
