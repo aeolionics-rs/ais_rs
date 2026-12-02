@@ -1,6 +1,6 @@
 //  SPDX-FileCopyrightText: 2026-2026. Aeolionics, LLC
 //
-//  SPDX-License-Identifier: Apache-2.0
+//  SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! Support for 6-bit text as defined in §A7-3 Table 45.
 

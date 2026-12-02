@@ -1,6 +1,6 @@
 //  SPDX-FileCopyrightText: 2026-2026. Aeolionics, LLC
 //
-//  SPDX-License-Identifier: Apache-2.0
+//  SPDX-License-Identifier: MIT OR Apache-2.0
 
 //! The USCG Geographic Notice. Each message defines its own sub-area types, as its specification
 //! lays them out; only the notice description, the code table the Geographic Notices share, comes
