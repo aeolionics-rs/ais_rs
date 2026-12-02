@@ -1,6 +1,6 @@
 version = 1
 
-# Files that can't carry a header, or that Cargo writes. The whole repository is Apache-2.0.
+# Files that can't carry a header, or that Cargo writes. The whole repository is MIT OR Apache-2.0.
 [[annotations]]
 path = [
     "**/Cargo.toml",
@@ -10,4 +10,4 @@ path = [
     "**/*.md",
 ]
 SPDX-FileCopyrightText = "2026-2026. Aeolionics, LLC"
-SPDX-License-Identifier = "Apache-2.0"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
