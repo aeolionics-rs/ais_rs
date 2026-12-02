@@ -1,1 +1,1 @@
-doc-valid-idents = ["OneNet", "AtoN", "GeoJSON", "BeiDou", ".."]
+doc-valid-idents = ["AtoN", "GeoJSON", "BeiDou", ".."]
