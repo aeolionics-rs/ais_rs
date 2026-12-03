@@ -6,9 +6,9 @@
 
 use ais_sixbit::SixBitText;
 use ais_types::{LatLon, OutOfRange};
-use chrono::{DateTime, Datelike, Timelike, Utc};
 use core::fmt::{Display, Formatter};
 use deku::{DekuRead, DekuWrite, deku_derive};
+use jiff::tz::Offset;
 
 /// Indicates how many times a message has been repeated.
 #[repr(u8)]
@@ -488,21 +488,18 @@ pub struct UtcDateTime {
     pub second: u8,
 }
 
-impl From<DateTime<Utc>> for UtcDateTime {
-    /// A year outside the fourteen bits AIS gives it, before the common era say, wraps.
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "chrono's month, day, hour, minute and second are small; the year as documented"
-    )]
-    fn from(value: DateTime<Utc>) -> Self {
+impl From<jiff::Timestamp> for UtcDateTime {
+    /// The date and time of `value`, UTC. A year before the common era wraps.
+    #[expect(clippy::cast_sign_loss, reason = "the year as documented")]
+    fn from(value: jiff::Timestamp) -> Self {
+        let value = Offset::UTC.to_datetime(value);
         Self {
             year: value.year() as u16,
-            month: value.month() as u8,
-            day: value.day() as u8,
-            hour: value.hour() as u8,
-            minute: value.minute() as u8,
-            second: value.second() as u8,
+            month: value.month().unsigned_abs(),
+            day: value.day().unsigned_abs(),
+            hour: value.hour().unsigned_abs(),
+            minute: value.minute().unsigned_abs(),
+            second: value.second().unsigned_abs(),
         }
     }
 }
@@ -534,9 +531,9 @@ pub enum Timestamp {
 
 impl Timestamp {
     #[must_use]
-    #[expect(clippy::cast_possible_truncation, reason = "a second is 0 to 59")]
+    #[expect(clippy::cast_possible_truncation, reason = "a second of the minute is less than 60")]
     pub fn now() -> Self {
-        Self::Second(Utc::now().second() as u8)
+        Self::Second(jiff::Timestamp::now().as_second().rem_euclid(60) as u8)
     }
 }
 
@@ -1382,6 +1379,14 @@ impl Display for ReportingInterval {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn utc_date_time_from_a_timestamp() {
+        let at: jiff::Timestamp = "2026-10-25T09:30:15.75Z".parse().unwrap();
+        let utc = UtcDateTime::from(at);
+        assert_eq!((utc.year, utc.month, utc.day), (2026, 10, 25));
+        assert_eq!((utc.hour, utc.minute, utc.second), (9, 30, 15));
+    }
 
     /// Degrees go to the nearest ten-thousandth of a minute: 0.57 degrees is 341,999.99... of
     /// them in floating point, which truncating made one short.
