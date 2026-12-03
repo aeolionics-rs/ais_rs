@@ -15,7 +15,7 @@ ais_sixbit = { workspace = true }
 ais_asm = { workspace = true }
 
 deku = { workspace = true }
-chrono = { workspace = true }
+jiff = { workspace = true }
 
 [lints]
 workspace = true

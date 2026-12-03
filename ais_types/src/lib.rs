@@ -2,10 +2,11 @@
 //
 //  SPDX-License-Identifier: MIT OR Apache-2.0
 
-use chrono::{DateTime, Datelike, Timelike, Utc};
 use deku::bitvec::{BitSlice, BitVec, Msb0};
 use deku::no_std_io::{Read, Seek, Write};
 use deku::prelude::{DekuError, DekuRead, DekuReader, DekuWrite, DekuWriter, Reader, Writer};
+use jiff::Timestamp;
+use jiff::tz::Offset;
 use std::error::Error;
 use std::fmt::{Debug, Display, Formatter};
 use std::ops::Deref;
@@ -22,14 +23,15 @@ pub struct MonthDayHourMinute {
     pub minute: u8,
 }
 
-impl From<DateTime<Utc>> for MonthDayHourMinute {
-    #[expect(clippy::cast_possible_truncation, reason = "chrono's month, day, hour, minute and second are small")]
-    fn from(value: DateTime<Utc>) -> Self {
+impl From<Timestamp> for MonthDayHourMinute {
+    /// The month, day, hour and minute of `value`, UTC.
+    fn from(value: Timestamp) -> Self {
+        let value = Offset::UTC.to_datetime(value);
         Self {
-            month: value.month() as u8,
-            day: value.day() as u8,
-            hour: value.hour() as u8,
-            minute: value.minute() as u8,
+            month: value.month().unsigned_abs(),
+            day: value.day().unsigned_abs(),
+            hour: value.hour().unsigned_abs(),
+            minute: value.minute().unsigned_abs(),
         }
     }
 }
@@ -183,6 +185,13 @@ mod test {
         assert_eq!(message.header, 0b011);
         assert_eq!(message.data.0, bitvec![u8, Msb0; 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0]);
         assert_eq!(message.to_bits().unwrap(), BitSlice::<u8, Msb0>::from_slice(&bytes)[1..]);
+    }
+
+    #[test]
+    fn month_day_hour_minute_from_a_timestamp() {
+        let at: Timestamp = "2026-10-25T09:05:59.9Z".parse().unwrap();
+        let start = MonthDayHourMinute::from(at);
+        assert_eq!((start.month, start.day, start.hour, start.minute), (10, 25, 9, 5));
     }
 
     #[test]

@@ -10,11 +10,7 @@ all-features = true
 [advisories]
 version = 2
 yanked = "deny"
-ignore = [
-    # chrono is unmaintained and has no fixed version. It is in the public API (From<DateTime<Utc>>), so moving
-    # to another date and time crate is a change of its own.
-    { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained; replacing it changes the public API" },
-]
+ignore = []
 
 [licenses]
 version = 2
