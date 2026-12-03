@@ -23,6 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: rustup toolchain install stable --profile minimal --component clippy
+      # Build each crate alone from its package, as crates.io will, so that cargo's unused_dependencies lint
+      # (denied in Cargo.toml) sees every dependency. Tests, examples and feature flags hide it in the steps below.
+      - run: cargo +stable package --workspace
       - run: cargo +stable clippy --workspace --all-features --all-targets -- -D warnings
       - run: cargo +stable test --workspace --all-features
 

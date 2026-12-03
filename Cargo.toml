@@ -16,6 +16,10 @@ readme = "README.md"
 keywords = ["ais", "m1371", "itu", "nmea"]
 categories = ["parser-implementations"]
 
+[workspace.lints.cargo]
+# Fail the build, not warn, on a dependency a library never uses.
+unused_dependencies = "deny"
+
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 # `assert!(v.is_empty())` says what it means; `assert_eq!(v, [] as [T; 0])` does not.
