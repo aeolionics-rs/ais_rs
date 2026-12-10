@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026-2026. Aeolionics, LLC
+#
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+max_width = 120
+use_small_heuristics = "Max"

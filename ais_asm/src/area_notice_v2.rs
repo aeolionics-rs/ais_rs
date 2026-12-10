@@ -1,6 +1,6 @@
 //  SPDX-FileCopyrightText: 2026-2026. Aeolionics, LLC
 //
-//  SPDX-License-Identifier: Apache-2.0
+//  SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::Linkage;
 pub use super::area_notice::{Boundary, Description, Radius, Scale, SectorBoundary};
