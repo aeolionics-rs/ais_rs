@@ -30,5 +30,5 @@ ais_asm = { version = "0.3.0", path = "ais_asm" }
 ais_types = { version = "0.3.0", path = "ais_types" }
 ais_sixbit = { version = "0.3.0", path = "ais_sixbit" }
 
-deku = "0.20.3"
+deku = "0.21"
 jiff = { version = "1.1", default-features = false, features = ["std"] }
